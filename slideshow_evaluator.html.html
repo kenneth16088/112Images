@@ -31,8 +31,8 @@
       text-align: center;
     }
 
-    /* Setup Screen */
-    #setup-screen {
+    /* Welcome / Start Screen */
+    #start-screen {
       background: #1e1e1e;
       padding: 40px;
       border-radius: 16px;
@@ -50,30 +50,20 @@
       font-size: 1rem;
     }
 
-    .file-label {
-      display: inline-block;
+    .start-btn {
       background-color: #2563eb;
       color: white;
-      padding: 14px 28px;
-      font-size: 1.1rem;
+      padding: 16px 36px;
+      font-size: 1.15rem;
       font-weight: 600;
+      border: none;
       border-radius: 10px;
       cursor: pointer;
       transition: background 0.2s;
     }
 
-    .file-label:hover {
+    .start-btn:hover {
       background-color: #1d4ed8;
-    }
-
-    #image-input {
-      display: none;
-    }
-
-    .options {
-      margin-top: 20px;
-      color: #cccccc;
-      font-size: 0.95rem;
     }
 
     /* Slideshow Screen */
@@ -183,26 +173,18 @@
 <body>
 
   <div class="container">
-    <!-- 1. Setup Screen -->
-    <div id="setup-screen">
+    <!-- 1. Start Screen -->
+    <div id="start-screen">
       <h1>Image Slideshow Evaluation</h1>
-      <p class="subtitle">Select your image files (e.g., all 112 pictures) to begin the session.</p>
-      
-      <label for="image-input" class="file-label">Select Pictures</label>
-      <input type="file" id="image-input" accept="image/*" multiple />
-
-      <div class="options">
-        <label>
-          <input type="checkbox" id="shuffle-checkbox" /> Randomize slide order
-        </label>
-      </div>
+      <p class="subtitle" id="total-info">112 slides ready for review.</p>
+      <button class="start-btn" onclick="startSlideshow()">Start Slideshow</button>
     </div>
 
     <!-- 2. Slideshow Screen -->
     <div id="slideshow-screen">
       <div class="progress-bar-container">
         <span id="slide-counter">Slide 1 / 112</span>
-        <span id="file-name-display">image.jpg</span>
+        <span id="file-name-display">_iojoyeeeee_.jpg</span>
       </div>
 
       <div class="image-frame">
@@ -220,77 +202,183 @@
       <h1>Evaluation Complete!</h1>
       <p class="subtitle">All slides have been reviewed. Your Excel report has been downloaded automatically.</p>
       <button class="action-btn" onclick="exportToExcel()">Download Excel Again</button>
-      <button class="action-btn secondary-btn" onclick="location.reload()">Start New Session</button>
+      <button class="action-btn secondary-btn" onclick="location.reload()">Restart</button>
     </div>
   </div>
 
   <script>
-    let imageFiles = [];
+    // ==========================================
+    // CONFIGURATION: YOUR 112 PRESET IMAGES
+    // ==========================================
+    const FOLDER_PATH = "images/";
+
+    const IMAGE_LIST = [
+      "_iojoyeeeee_.jpg",
+      "0.zer0_art.jpg",
+      "1magesnowy.jpg",
+      "5cm_rail.jpg",
+      "8.6.hohoho.jpg",
+      "52hzwhaleisland .jpg",
+      "豬女日常 @chului_diary.jpg",
+      "a_moment_with_.jpg",
+      "a_r_y_u.c.jpg",
+      "adventureofkanndice.jpg",
+      "ar_zhai.jpg",
+      "art_bymichi.jpg",
+      "Art.cherry.pie.jpg",
+      "artbydevinahung.jpg",
+      "astridraw.art.jpg",
+      "bigycomic.jpg",
+      "blackbeanriceball.jpg",
+      "blooblue.p.jpg",
+      "bluemood_hk.jpg",
+      "Booger.life.jpg",
+      "bubble.jpg",
+      "bunnyxmyers.jpg",
+      "c4choco.jpg",
+      "callme_je_je.jpg",
+      "camilletartncraft.jpg",
+      "catrabbitsky.jpg",
+      "cha.cha.painting.jpg",
+      "chanreo.jpg",
+      "cin_draw.jpg",
+      "codyanhk_art.jpg",
+      "cylas.thewaterbear.jpg",
+      "Cyrisssart.jpg",
+      "dai.gwatang.jpg",
+      "daniel.c_art.jpg",
+      "danyitam.jpg",
+      "darkgirlandtheraindoll.jpg",
+      "dear_little_u.jpg",
+      "devilledewil - Dewil Yip.jpg",
+      "dorio_doodoll.jpg",
+      "draw.a.bit.jpg",
+      "drawbo.m.jpg",
+      "drawhousegirl.jpg",
+      "dreamergo.jpg",
+      "duckjai5789.jpg",
+      "fafa.lily.jpg",
+      "FungBohYee .jpg",
+      "Go._.fish_.jpg",
+      "gonggong_cat.jpg",
+      "hazeldoodleboard.jpg",
+      "hl.macaronpink.jpg",
+      "husband_survival_log.jpg",
+      "iamuglyyeah.jpg",
+      "illumeowsion.jpg",
+      "jaydenartworld.jpg",
+      "jordanroll.jpg",
+      "Jump_go_123.jpg",
+      "Jusnext_.jpg",
+      "K.Chung_HKimaginecity - Kai Chung Chan.jpg",
+      "KateWaterwood-Universegoldfish.jpg",
+      "kelvin.s.art.jpg",
+      "kid.tart.tart.jpg",
+      "kitman_cat.jpg",
+      "kityicat.jpg",
+      "kklo_illustration.jpg",
+      "laitingu.art.jpg",
+      "little_tree0101.jpg",
+      "littlechillduck.jpg",
+      "littledream724.jpg",
+      "littlejade_art.jpg",
+      "lsmei.art.jpg",
+      "luminadrawing.jpg",
+      "lyrics.wisdom_snowy.jpg",
+      "maggiewhoy.jpg",
+      "Mandy Chan_exhibition26 - Mandy Chan.jpg",
+      "meiholai.jpg",
+      "mochi_child.jpg",
+      "mr.6uo.jpg",
+      "mushroomhead_travel.jpg",
+      "namdrawing .jpg",
+      "nomi.zipp.jpg",
+      "Nopaperstudio .jpg",
+      "Oh.mankee.jpg",
+      "Oh.odds.jpg",
+      "Ohlittlesweet .jpg",
+      "PixelRetroMC.jpg",
+      "planetsponge.jpg",
+      "purehay.jpg",
+      "ricker_choi.jpg",
+      "Sinsze_artlife.jpg",
+      "siukins.jpg",
+      "siuyiudayz.jpg",
+      "small_fruit_art.jpg",
+      "smallycomic.jpg",
+      "suisonma.jpg",
+      "suk_yin_art.jpg",
+      "sum.u_u.jpg",
+      "takokoo_ooo.jpg",
+      "the_greygirl.jpg",
+      "Thekappaasssss.jpg",
+      "threefirennn.jpg",
+      "tiihandmade.jpg",
+      "tiny.stringer.jpg",
+      "tut_lubie.jpg",
+      "venusphilosophy.jpg",
+      "whiteblack_blackwhite_.jpg",
+      "wihahaki.jpg",
+      "wittyandbluey.jpg",
+      "xy_on_the_moon.jpg",
+      "y.fourtin_當紙鶴飛過時 When Paper Cranes Fly Past - FourTin Yeung.jpg",
+      "Yobeeeeeee.jpg",
+      "yos_playground.jpg",
+      "Yusha4weekly.jpg"
+    ].map(filename => `${FOLDER_PATH}${filename}`);
+
+    const RANDOMIZE_ORDER = false; // Change to true if you want random order each time
+
+    // ==========================================
+    // SLIDESHOW LOGIC
+    // ==========================================
+    let slides = [...IMAGE_LIST];
     let currentIndex = 0;
     let results = [];
     let slideStartTime = 0;
 
-    const imageInput = document.getElementById("image-input");
-    const setupScreen = document.getElementById("setup-screen");
-    const slideshowScreen = document.getElementById("slideshow-screen");
-    const doneScreen = document.getElementById("done-screen");
-    const currentImageEl = document.getElementById("current-image");
-    const slideCounterEl = document.getElementById("slide-counter");
-    const fileNameDisplayEl = document.getElementById("file-name-display");
+    document.getElementById("total-info").textContent = `${slides.length} slides ready for review.`;
 
-    imageInput.addEventListener("change", (event) => {
-      const files = Array.from(event.target.files).filter(file =>
-        file.type.startsWith("image/")
-      );
-
-      if (files.length === 0) {
-        alert("Please select valid image files.");
-        return;
-      }
-
-      // Sort naturally by filename (e.g., 1.jpg, 2.jpg ... 112.jpg)
-      files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
-
-      // Optional shuffle
-      if (document.getElementById("shuffle-checkbox").checked) {
-        for (let i = files.length - 1; i > 0; i--) {
+    function startSlideshow() {
+      if (RANDOMIZE_ORDER) {
+        for (let i = slides.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
-          [files[i], files[j]] = [files[j], files[i]];
+          [slides[i], slides[j]] = [slides[j], slides[i]];
         }
       }
 
-      imageFiles = files;
       currentIndex = 0;
       results = [];
 
-      setupScreen.style.display = "none";
-      slideshowScreen.style.display = "flex";
+      document.getElementById("start-screen").style.display = "none";
+      document.getElementById("slideshow-screen").style.display = "flex";
       showSlide();
-    });
+    }
 
     function showSlide() {
-      const file = imageFiles[currentIndex];
-      const objectUrl = URL.createObjectURL(file);
+      const imagePath = slides[currentIndex];
+      const fileName = imagePath.split("/").pop();
 
-      // Clean up previous object URL to save memory across 112+ high-res images
-      if (currentImageEl.dataset.prevUrl) {
-        URL.revokeObjectURL(currentImageEl.dataset.prevUrl);
+      document.getElementById("current-image").src = imagePath;
+      document.getElementById("slide-counter").textContent = `Slide ${currentIndex + 1} / ${slides.length}`;
+      document.getElementById("file-name-display").textContent = fileName;
+
+      // Preload next image in background for instant transitions
+      if (currentIndex + 1 < slides.length) {
+        const preloadImg = new Image();
+        preloadImg.src = slides[currentIndex + 1];
       }
-      currentImageEl.dataset.prevUrl = objectUrl;
-      currentImageEl.src = objectUrl;
 
-      slideCounterEl.textContent = `Slide ${currentIndex + 1} / ${imageFiles.length}`;
-      fileNameDisplayEl.textContent = file.name;
       slideStartTime = performance.now();
     }
 
     function recordChoice(choice) {
       const reactionTimeMs = Math.round(performance.now() - slideStartTime);
-      const file = imageFiles[currentIndex];
+      const fileName = slides[currentIndex].split("/").pop();
 
       results.push({
         "Slide Number": currentIndex + 1,
-        "Image File Name": file.name,
+        "Image File Name": fileName,
         "Selection": choice,
         "Response Time (sec)": (reactionTimeMs / 1000).toFixed(2),
         "Timestamp": new Date().toLocaleString()
@@ -298,7 +386,7 @@
 
       currentIndex++;
 
-      if (currentIndex < imageFiles.length) {
+      if (currentIndex < slides.length) {
         showSlide();
       } else {
         finishSlideshow();
@@ -306,21 +394,20 @@
     }
 
     function finishSlideshow() {
-      slideshowScreen.style.display = "none";
-      doneScreen.style.display = "block";
+      document.getElementById("slideshow-screen").style.display = "none";
+      document.getElementById("done-screen").style.display = "block";
       exportToExcel();
     }
 
     function exportToExcel() {
       const worksheet = XLSX.utils.json_to_sheet(results);
 
-      // Auto-size columns for readability
       worksheet["!cols"] = [
-        { wch: 14 }, // Slide Number
-        { wch: 30 }, // Image File Name
-        { wch: 14 }, // Selection
-        { wch: 22 }, // Response Time
-        { wch: 24 }  // Timestamp
+        { wch: 14 },
+        { wch: 36 },
+        { wch: 14 },
+        { wch: 22 },
+        { wch: 24 }
       ];
 
       const workbook = XLSX.utils.book_new();
@@ -330,9 +417,9 @@
       XLSX.writeFile(workbook, `Slideshow_Results_${dateStr}.xlsx`);
     }
 
-    // Optional keyboard shortcuts (Left Arrow = Green, Right Arrow = Red)
+    // Keyboard shortcuts (Left Arrow = Green, Right Arrow = Red)
     document.addEventListener("keydown", (e) => {
-      if (slideshowScreen.style.display === "flex") {
+      if (document.getElementById("slideshow-screen").style.display === "flex") {
         if (e.key === "ArrowLeft") recordChoice("Green");
         if (e.key === "ArrowRight") recordChoice("Red");
       }
