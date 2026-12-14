@@ -74,19 +74,53 @@
       width: 100%;
     }
 
-    .progress-bar-container {
+    .top-bar {
       width: 100%;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
       margin-bottom: 14px;
       font-size: 0.95rem;
       color: #bbbbbb;
     }
 
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .prev-btn {
+      background-color: #374151;
+      color: #ffffff;
+      border: 1px solid #4b5563;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .prev-btn:hover:not(:disabled) {
+      background-color: #4b5563;
+    }
+
+    .prev-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .saved-badge {
+      font-size: 0.85rem;
+      color: #93c5fd;
+      min-height: 1.2em;
+    }
+
     .image-frame {
       width: 100%;
-      height: 65vh;
+      height: 62vh;
       background: #1a1a1a;
       border-radius: 14px;
       display: flex;
@@ -118,11 +152,11 @@
       padding: 20px 32px;
       font-size: 1.3rem;
       font-weight: 700;
-      border: none;
+      border: 3px solid transparent;
       border-radius: 12px;
       cursor: pointer;
       color: white;
-      transition: transform 0.1s ease, filter 0.15s ease;
+      transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
     }
 
     .choice-btn:hover {
@@ -141,6 +175,11 @@
     .btn-red {
       background-color: #dc2626;
       box-shadow: 0 4px 14px rgba(220, 38, 38, 0.4);
+    }
+
+    .choice-btn.selected-prev {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35);
     }
 
     /* Completion Screen */
@@ -182,9 +221,13 @@
 
     <!-- 2. Slideshow Screen -->
     <div id="slideshow-screen">
-      <div class="progress-bar-container">
-        <span id="slide-counter">Slide 1 / 112</span>
-        <span id="file-name-display">_iojoyeeeee_.jpg</span>
+      <div class="top-bar">
+        <div class="top-left">
+          <button id="prev-btn" class="prev-btn" onclick="goToPreviousSlide()" disabled>← Previous Slide</button>
+          <span id="slide-counter">Slide 1 / 112</span>
+        </div>
+        <span id="saved-status" class="saved-badge"></span>
+        <span id="file-name-display">_jojoyeeeee_.jpg</span>
       </div>
 
       <div class="image-frame">
@@ -192,8 +235,8 @@
       </div>
 
       <div class="button-row">
-        <button class="choice-btn btn-green" onclick="recordChoice('Green')">ACCEPT</button>
-        <button class="choice-btn btn-red" onclick="recordChoice('Red')">REJECT</button>
+        <button id="btn-green" class="choice-btn btn-green" onclick="recordChoice('Green')">ACCEPT</button>
+        <button id="btn-red" class="choice-btn btn-red" onclick="recordChoice('Red')">REJECT</button>
       </div>
     </div>
 
@@ -327,7 +370,7 @@
       "Yusha4weekly.jpg"
     ].map(filename => `${FOLDER_PATH}${filename}`);
 
-    const RANDOMIZE_ORDER = false; // Change to true if you want random order each time
+    const RANDOMIZE_ORDER = false;
 
     // ==========================================
     // SLIDESHOW LOGIC
@@ -336,6 +379,11 @@
     let currentIndex = 0;
     let results = [];
     let slideStartTime = 0;
+
+    const prevBtnEl = document.getElementById("prev-btn");
+    const btnGreenEl = document.getElementById("btn-green");
+    const btnRedEl = document.getElementById("btn-red");
+    const savedStatusEl = document.getElementById("saved-status");
 
     document.getElementById("total-info").textContent = `${slides.length} slides ready for review.`;
 
@@ -348,7 +396,7 @@
       }
 
       currentIndex = 0;
-      results = [];
+      results = new Array(slides.length).fill(null);
 
       document.getElementById("start-screen").style.display = "none";
       document.getElementById("slideshow-screen").style.display = "flex";
@@ -363,7 +411,21 @@
       document.getElementById("slide-counter").textContent = `Slide ${currentIndex + 1} / ${slides.length}`;
       document.getElementById("file-name-display").textContent = fileName;
 
-      // Preload next image in background for instant transitions
+      prevBtnEl.disabled = currentIndex === 0;
+
+      // Show existing selection if returning to a slide already answered
+      const existing = results[currentIndex];
+      btnGreenEl.classList.remove("selected-prev");
+      btnRedEl.classList.remove("selected-prev");
+
+      if (existing) {
+        savedStatusEl.textContent = `Previous choice: ${existing.Selection} (click to change)`;
+        if (existing.Selection === "Green") btnGreenEl.classList.add("selected-prev");
+        if (existing.Selection === "Red") btnRedEl.classList.add("selected-prev");
+      } else {
+        savedStatusEl.textContent = "";
+      }
+
       if (currentIndex + 1 < slides.length) {
         const preloadImg = new Image();
         preloadImg.src = slides[currentIndex + 1];
@@ -372,17 +434,24 @@
       slideStartTime = performance.now();
     }
 
+    function goToPreviousSlide() {
+      if (currentIndex > 0) {
+        currentIndex--;
+        showSlide();
+      }
+    }
+
     function recordChoice(choice) {
       const reactionTimeMs = Math.round(performance.now() - slideStartTime);
       const fileName = slides[currentIndex].split("/").pop();
 
-      results.push({
+      results[currentIndex] = {
         "Slide Number": currentIndex + 1,
         "Image File Name": fileName,
         "Selection": choice,
         "Response Time (sec)": (reactionTimeMs / 1000).toFixed(2),
         "Timestamp": new Date().toLocaleString()
-      });
+      };
 
       currentIndex++;
 
@@ -400,11 +469,12 @@
     }
 
     function exportToExcel() {
-      const worksheet = XLSX.utils.json_to_sheet(results);
+      const cleanResults = results.filter(Boolean);
+      const worksheet = XLSX.utils.json_to_sheet(cleanResults);
 
       worksheet["!cols"] = [
         { wch: 14 },
-        { wch: 36 },
+        { wch: 48 },
         { wch: 14 },
         { wch: 22 },
         { wch: 24 }
@@ -417,11 +487,15 @@
       XLSX.writeFile(workbook, `Slideshow_Results_${dateStr}.xlsx`);
     }
 
-    // Keyboard shortcuts (Left Arrow = Green, Right Arrow = Red)
+    // Keyboard shortcuts: Left Arrow = Green, Right Arrow = Red, Up Arrow / Backspace = Previous Slide
     document.addEventListener("keydown", (e) => {
       if (document.getElementById("slideshow-screen").style.display === "flex") {
         if (e.key === "ArrowLeft") recordChoice("Green");
         if (e.key === "ArrowRight") recordChoice("Red");
+        if (e.key === "ArrowUp" || e.key === "Backspace") {
+          e.preventDefault();
+          goToPreviousSlide();
+        }
       }
     });
   </script>
