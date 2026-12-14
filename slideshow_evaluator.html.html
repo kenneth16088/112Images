@@ -79,6 +79,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 12px;
       margin-bottom: 14px;
       font-size: 0.95rem;
@@ -89,6 +90,12 @@
       display: flex;
       align-items: center;
       gap: 12px;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
 
     .prev-btn {
@@ -110,6 +117,30 @@
     .prev-btn:disabled {
       opacity: 0.4;
       cursor: not-allowed;
+    }
+
+    .tally-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #1e1e1e;
+      border: 1px solid #2f2f2f;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .tally-green {
+      color: #4ade80;
+    }
+
+    .tally-red {
+      color: #f87171;
+    }
+
+    .tally-sep {
+      color: #6b7280;
     }
 
     .saved-badge {
@@ -226,8 +257,17 @@
           <button id="prev-btn" class="prev-btn" onclick="goToPreviousSlide()" disabled>← Previous Slide</button>
           <span id="slide-counter">Slide 1 / 112</span>
         </div>
-        <span id="saved-status" class="saved-badge"></span>
-        <span id="file-name-display">_jojoyeeeee_.jpg</span>
+
+        <div class="tally-box" aria-label="Selection counts">
+          <span class="tally-green">Green: <span id="green-count">0</span></span>
+          <span class="tally-sep">|</span>
+          <span class="tally-red">Red: <span id="red-count">0</span></span>
+        </div>
+
+        <div class="top-right">
+          <span id="saved-status" class="saved-badge"></span>
+          <span id="file-name-display">jojoyeeeee_.jpg</span>
+        </div>
       </div>
 
       <div class="image-frame">
@@ -384,8 +424,24 @@
     const btnGreenEl = document.getElementById("btn-green");
     const btnRedEl = document.getElementById("btn-red");
     const savedStatusEl = document.getElementById("saved-status");
+    const greenCountEl = document.getElementById("green-count");
+    const redCountEl = document.getElementById("red-count");
 
     document.getElementById("total-info").textContent = `${slides.length} slides ready for review.`;
+
+    function updateTally() {
+      let greenTotal = 0;
+      let redTotal = 0;
+
+      for (const item of results) {
+        if (!item) continue;
+        if (item.Selection === "Green") greenTotal++;
+        if (item.Selection === "Red") redTotal++;
+      }
+
+      greenCountEl.textContent = greenTotal;
+      redCountEl.textContent = redTotal;
+    }
 
     function startSlideshow() {
       if (RANDOMIZE_ORDER) {
@@ -397,6 +453,7 @@
 
       currentIndex = 0;
       results = new Array(slides.length).fill(null);
+      updateTally();
 
       document.getElementById("start-screen").style.display = "none";
       document.getElementById("slideshow-screen").style.display = "flex";
@@ -412,6 +469,7 @@
       document.getElementById("file-name-display").textContent = fileName;
 
       prevBtnEl.disabled = currentIndex === 0;
+      updateTally();
 
       // Show existing selection if returning to a slide already answered
       const existing = results[currentIndex];
@@ -453,6 +511,7 @@
         "Timestamp": new Date().toLocaleString()
       };
 
+      updateTally();
       currentIndex++;
 
       if (currentIndex < slides.length) {
